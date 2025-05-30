@@ -1,0 +1,7 @@
+pkg = "@PACKAGE_NAME@"
+prog = "@PACKAGE@"
+version = "@PACKAGE_VERSION@"
+version_major = @REPLICATENATOR_MAJOR_VERSION@
+version_minor = @REPLICATENATOR_MINOR_VERSION@
+version_micro = @REPLICATENATOR_MICRO_VERSION@
+version_devtag = "@REPLICATENATOR_DEVTAG@"

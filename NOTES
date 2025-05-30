@@ -47,6 +47,21 @@ mqtt broker in the middle would be ridiculous overkill.  Even simple
 UDP sockets is almost silly if the peer directories are all local (but
 would "just work" becaue loopback).
 
+Actually, we're going to need to use TCP to ensure transfers to each peer
+really happen.
+
+* What if a host goes down and misses updates?
+
+Hmm... we're going to need some type of connection tracking in order to
+guarantee that remote hosts get all updates.  So that's got me leaning back
+towards TCP.
+
+We could keep a queue of pending files to update, per peer, so we can replay
+changes once a peer reappears on the network.
+
+Or we could just keep track of rsync failures, then re-rsync the whole dir the
+next time we manage to connect?
+
 * How should we use inotify?
 
 Could use shell script around inotifywait, but I think this is going

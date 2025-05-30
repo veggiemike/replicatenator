@@ -1,0 +1,145 @@
+#!/usr/bin/python3
+#
+# Replicatenator - an inotify based directory replication daemon that rocks
+#
+# Copyright 2025 Michael D Labriola <veggiemike@sourceruckus.org>
+#
+# Licensed under the GPLv3. See the file COPYING for details.
+#
+# Replicatenator allows you to keep directories in sync, either locally or
+# accross a network, when other methods (e.g., RAID, DRBD) are unusable.  A
+# prime use-case is for keeping redundant ESPs in sync w/out requiring any
+# other configuration.  Another is keeping a directory of VM config files in
+# sync across a collection of Virtual Machine Monitors (VMMs) that otherwise
+# have shared storage (e.g., Xen using DRBD for guest filesytems).
+#
+
+import argparse
+import os
+import signal
+import socket
+import sys
+
+# This is so we can find our module in the source tree during development.
+# Our install target sed's this conditional into oblivion.
+if "__DEV__":
+    sys.path.append(os.path.dirname(sys.argv[0]))
+else:
+    sys.path.append("__PKGDATADIR__")
+
+import replicatenatorconf as config
+
+
+# global counter
+counter = None
+
+# once we parse our command line arguments, we'll store the results globally
+# here
+args = None
+
+desc = """\
+{} v{} - an inotify based directory replication daemon that rocks
+Copyright (C) 2025 Michael D Labriola <veggiemike@sourceruckus.org>
+
+Replicatenator allows you to keep directories in sync, either locally or
+accross a network, when other methods (e.g., RAID, DRBD) are unusable.  A prime
+use-case is for keeping redundant ESPs in sync w/out requiring any other
+configuration.  Another is keeping a directory of VM config files in sync
+across a collection of Virtual Machine Monitors (VMMs) that otherwise have
+shared storage (e.g., Xen using DRBD for guest filesytems).
+""".format(config.pkg, config.version)
+
+epi = """\
+For example, to keep 2 ESPs mounted at /boot and /boot2 synchronized:
+
+  {} /boot /boot2
+
+Or to keep /vm synchronized on 3 different hosts:
+
+  {} host1:/vm host2:/vm host3:/vm
+
+""".format(config.prog, config.prog)
+
+
+p = argparse.ArgumentParser(formatter_class=argparse.RawDescriptionHelpFormatter,
+                            prog=config.prog,
+                            description=desc.rstrip(),
+                            epilog=epi.rstrip()
+                            )
+
+p.add_argument('-V', '--version', action='version',
+               version="{} {}".format(config.pkg, config.version))
+
+p.add_argument('-v', '--verbose', action='count', default=1, dest='verbosity',
+               help="""Be verbose.  Can be supplied multiple times for
+                    increased levels of verbosity.""")
+
+p.add_argument('-b', '--background', action='store_true', dest='background',
+               help="""Fork and run in the background as a daemon.""")
+
+p.add_argument('-s', '--syslog', metavar='NAME',
+               dest='syslog', default="replicatenator", type=str, #FIXME: need type?
+               help="""Log to syslog using NAME (default is `replicatenator`).""")
+
+p.add_argument('-e', '--exclude', action='append', metavar='PATTERN',
+               dest='exclude_patterns', default=[], type=str, #FIXME: need type?
+               help="""Exclude files mathing PATTERN. Can be specified multiple times.""")
+
+
+# --ssh="ssh -p 8022"
+# --retry-interval=5s
+# --retransmit-delay=1s
+#
+# FIXME: this is going to turn into a mess if lots of files are constantly
+#        being updated...  yes?
+#
+# FIXME: should we allow mix and match local and remote?  e.g., /boot, /boot2,
+#        otherhost:/boot.  Not sure why you would ever want that... not sure if
+#        it would require extra code to support... might be more work to
+#        prevent it than to just let crazy people do it.
+#
+#        nope, we're going to disallow it.
+#
+# FIXME: if we're doing /boot and /boot2, are we going to start an instance for
+#        each so we can do the same TCP comms we would be doing for remote
+#        hosts?  or just be smart?  That would be silly.  The complexity of
+#        doing TCP with the whole transfer state tracking thing would be
+#        completely unneeded.
+#
+
+
+p.add_argument('dir_list', metavar='DIR', nargs='*', type=str,
+               help="""Directory to keep synchronized, at least 2.""")
+
+
+
+# NOTE: if we want to call this from the interpreter for testing, we'll have to
+#       forge sys.argv
+#
+def main():
+    global args
+    args = p.parse_args()
+    if args.verbosity > 1:
+        print(args)
+
+    # make sure we have a dir_list of appropriate length
+    if len(args.dir_list) < 2:
+        print("ERROR: Must specify at least 2 dirs to sync")
+        sys.exit(1)
+
+    # make sure at least one of the dirs exists already
+    #
+    # FIXME: if they both exist, how do we decide which one to use as the
+    #        master?  perhaps we do an rsync --update in both directions?
+    #
+    
+    # FIXME: should we do an rsync to get us started first, then keep them
+    #        sync'd with inotify callbacks?  i guess that would make sense,
+    #        otherwise we have assume they start off sync'd.
+    #
+    
+    # setup inotify stuff
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,17 @@
+Package: replicatenator
+Version: __version__
+Section: utils
+Priority: optional
+Architecture: __arch__
+Installed-Size: __size__
+Depends: python3
+Maintainer: Michael D Labriola <veggiemike@sourceruckus.org>
+Homepage: https://github.com/sourceruckus/replicatenator
+Description: Replicatenator - an inotify based directory replication daemon that rocks
+ Replicatenator allows you to keep directories in sync, either locally
+ or accross a network, when other methods (e.g., RAID, DRBD) are
+ unusable.  A prime use-case is for keeping redundant ESPs in sync
+ w/out requiring any other configuration.  Another is keeping a
+ directory of VM config files in sync across a collection of Virtual
+ Machine Monitors (VMMs) that otherwise have shared storage (e.g., Xen
+ using DRBD for guest filesytems).

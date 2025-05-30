@@ -1,0 +1,17 @@
+-*- org -*-
+
+* v1.0
+
+- working --daemon mode, with --syslog, and some way to politely stop
+- mechanism to insepct backlog for each peer
+- stats?
+- manpages
+
+* v0.3
+- experimental remote sync
+
+* v0.2
+- working local file sync
+
+* v0.1
+- working build system
