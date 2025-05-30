@@ -1,0 +1,88 @@
+-*- org -*-
+
+* What's the point?
+
+Keep a set of directories syncronized in real-time, or as close to
+that as possible.  Example use cases:
+
+ - redundant ESPs on a single host
+ - vm and drbd config files between redundant VMMs
+ - web pages being hosted by redundant servers (that don't otherwise
+   have shared storage)
+
+* How?
+
+Whenever a file is written to, inotify triggers a sync with each
+configured peer.
+
+Since we're doing this one file at a time, we *could* simply use cp if
+the peer directories are local.  But we'll have to use scp or rsync if
+they're remote.  (rsync will need to use --inplace)
+
+* How will we keep sync jobs from cascading?
+
+We'll have to send notifications to all peers when a sync is starting,
+continuing (if it takes longer than a configurable timeout), and
+ending.  If a peer is aware of an incoming/ongoing sync job, it will
+know NOT to trigger a sync in return when the inotify handler goes
+off.
+
+Could do a single start packet w/out timeout, but then we'll run into
+large transfers taking too long, finishing after the timeout, and
+triggering sync cascade.
+
+Could do a start and end packet, but if the end packet gets lost, or
+the transfer gets aborted for some reason, the peers will never sync
+the specified file again (w/out user intervention).  So we *need* a
+timeout.
+
+* What kind of messaging should we use?
+
+I've always been a fan of simple UDP, so why not that?  Could use this
+as an oppotunity to learn something new (e.g., mqtt), but I'm not sure
+that's worth it here.  I mean, mqtt would make the one-to-many comms
+super easy, but then you've got the additional complexity of needing a
+broker.  And if you've just got 2 local ESPs to keep syncd, having an
+mqtt broker in the middle would be ridiculous overkill.  Even simple
+UDP sockets is almost silly if the peer directories are all local (but
+would "just work" becaue loopback).
+
+* How should we use inotify?
+
+Could use shell script around inotifywait, but I think this is going
+to be complicated enough to justify doing it in python using
+pyinotify.
+
+* How many threads?
+
+ - Peer Event Handling thread - Wait on UDP socket for messages from
+   other peers about impending sync jobs.
+
+ - Timeout thread - Check once a second to see if any incoming sync
+   jobs have timed out, remove them if so.  And warn?
+
+   Could also check here to see if any of our outgoing syncs are in
+   need of an updated Incoming Sync message being sent to peers.
+
+ - Inotify thread - Wait on inotify file close_write events.  When we
+   get one, if there isn't a corresponding entry in the
+   incoming_jobs_list, fire off an Incoming Sync message to our peers
+   and put it in the outgoing job queue.
+
+ - Outgoing sync thread(s) - One or maybe more than one thread?  If
+   there is a file to sync, sync it.  We could have multiple worker
+   threads, configurable at run-time?
+
+* Global Mutexed data?
+
+ - incoming_jobs_list - file, timestamp pairs for tracking ongoing
+   incoming sync jobs
+
+ - outgoing_jobs_queue - Queue of files to be syncd to all peers.
+
+* Other global data?
+
+ - peer_list - (host, port, dir) of peers.  populated once at startup,
+   doesn't need to be mutexed after that.
+
+ - other config options?  like rsync path and options?
