@@ -113,6 +113,14 @@ p.add_argument('dir_list', metavar='DIR', nargs='*', type=str,
 
 
 
+def on_modify():
+    # `file` has been modified in `dir`, must sync to each peer dir
+    #
+    # since this is local, when this rsync causes another inotify event, we'll
+    # be able to tell the change is us, and not cascade writes.
+    #
+
+
 # NOTE: if we want to call this from the interpreter for testing, we'll have to
 #       forge sys.argv
 #
